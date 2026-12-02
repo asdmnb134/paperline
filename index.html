@@ -665,12 +665,16 @@ async function getJSON(url){if(RELAY)url=url.replace(/^https:\/\/(site(?:\.web)?
 /* ================= accounts & real-time saves =================
    Server mode (opened through serve.cjs): accounts live in sportsbook/data/accounts.json and every change is sent within half a second.
    Browser mode (opened as a file): accounts live in this browser's storage. */
+/* Online accounts (same log-in on every device and browser). Fill in from Supabase > Project Settings > API:
+   the Project URL and the publishable (anon) key. Both are meant to be public; the database only allows the pl_* functions
+   from supabase-setup.sql. Leave empty to fall back to serve.cjs accounts, or to browser-only accounts. */
+const CLOUD={url:'',key:''};
 const SESS_KEY='paperline.session',LACC_KEY='paperline.accounts',LEGACY_CLAIM='paperline.legacyClaimed';
 const USER_RE=/^[A-Za-z0-9_.-]{3,20}$/;
 const BASE_ST=JSON.stringify(st);const freshState=()=>JSON.parse(BASE_ST);
 let ACC=null,BACKEND=null,AVAIL=null,syncRev=0,dirty=false,pushing=false,pushT=null,lastJS='',syncErr='',lastSync=0;
-const backendReady=((location.protocol==='http:'||location.protocol==='https:')&&!/.github.io$/i.test(location.hostname)?fetch('/api/ping',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>d&&d.ok?'server':'local').catch(()=>'local'):Promise.resolve('local')).then(b=>{AVAIL=b;const w=document.getElementById('auWhere');if(w)w.textContent=whereNote();return b;});
-function whereNote(){return AVAIL==='server'?'Accounts are saved on your Paperline server, so you can log in from any browser that opens this app.':AVAIL==='local'?'Accounts are saved in this browser.':'';}
+const backendReady=(CLOUD.url&&CLOUD.key?Promise.resolve('cloud'):((location.protocol==='http:'||location.protocol==='https:')&&!/\.github\.io$/i.test(location.hostname)?fetch('/api/ping',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>d&&d.ok?'server':'local').catch(()=>'local'):Promise.resolve('local'))).then(b=>{AVAIL=b;const w=document.getElementById('auWhere');if(w)w.textContent=whereNote();return b;});
+function whereNote(){return AVAIL==='cloud'?'Your account is saved online, so you can log in on any device or browser.':AVAIL==='server'?'Accounts are saved on your Paperline server, so you can log in from any browser that opens this app.':AVAIL==='local'?'Accounts are saved in this browser only. They won’t show up on other devices or browsers.':'';}
 function cacheKey(u){return KEY+'@'+String(u||(ACC&&ACC.u)||'').toLowerCase();}
 function readCache(u){try{return JSON.parse(localStorage.getItem(cacheKey(u))||'null');}catch(e){return null;}}
 function writeCache(js){if(!ACC)return;try{localStorage.setItem(cacheKey(),'{"rev":'+syncRev+',"dirty":'+dirty+',"st":'+(js||JSON.stringify(st))+'}');}catch(e){}}
@@ -682,11 +686,21 @@ async function apiCall(method,path,body,keep){
   catch(e){const x=new Error('Can’t reach the Paperline server. Is it running?');x.status=0;throw x;}
   let d={};try{d=await r.json();}catch(e){}
   if(!r.ok){const x=new Error(d.error||'Something went wrong ('+r.status+').');x.status=r.status;x.data=d;throw x;}return d;}
+const remote=()=>BACKEND==='server'||BACKEND==='cloud';
+async function rpc(fn,args,keep){
+  let r;try{r=await fetch(CLOUD.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',cache:'no-store',keepalive:!!keep,headers:{'Content-Type':'application/json',apikey:CLOUD.key},body:JSON.stringify(args)});}
+  catch(e){const x=new Error('Can’t reach the account server. Check your internet connection.');x.status=0;throw x;}
+  let d=null;try{d=await r.json();}catch(e){}
+  if(!r.ok){const x=new Error((d&&(d.message||d.error||d.msg))||'Something went wrong ('+r.status+').');x.status=r.status>=500?0:r.status;throw x;}
+  if(d&&d.error){const x=new Error(d.error);x.status=d.code||400;x.data=d;throw x;}return d;}
+const CLOUDAPI={signup:(u,p)=>rpc('pl_signup',{p_username:u,p_password:p}),login:(u,p)=>rpc('pl_login',{p_username:u,p_password:p}),
+  put:(state,base,keep)=>rpc('pl_save',{p_token:ACC.token,p_state:state,p_base:base},keep),get:rev=>rpc('pl_load',{p_token:ACC.token,p_rev:rev}),logout:()=>rpc('pl_logout',{p_token:ACC.token})};
+const RAPI=()=>BACKEND==='cloud'?CLOUDAPI:SERVER;
 async function pushNow(keep){
   if(!ACC||!dirty)return;
-  if(BACKEND!=='server'){dirty=false;writeCache(lastJS);lastSync=Date.now();return;}
+  if(!remote()){dirty=false;writeCache(lastJS);lastSync=Date.now();return;}
   if(pushing)return;pushing=true;dirty=false;const body={state:st,base:syncRev};
-  try{const r=await apiCall('PUT','/api/state',body,keep);syncRev=r.rev;lastSync=Date.now();syncErr='';writeCache(lastJS);}
+  try{const r=await RAPI().put(body.state,body.base,keep);syncRev=r.rev;lastSync=Date.now();syncErr='';writeCache(lastJS);}
   catch(e){
     if(e.status===409&&e.data&&e.data.state){adopt(e.data.state,e.data.rev);lastSync=Date.now();toast('Updated with changes from your other device');render();}
     else if(e.status===401)sessionGone();
@@ -694,15 +708,15 @@ async function pushNow(keep){
   }finally{pushing=false;if(dirty&&ACC&&!syncErr){clearTimeout(pushT);pushT=setTimeout(pushNow,400);}}
 }
 async function pullNow(){
-  if(BACKEND!=='server'||!ACC||dirty||pushing||document.hidden)return;
-  try{const r=await apiCall('GET','/api/state?rev='+syncRev);if(r.rev!==syncRev&&r.state&&!dirty&&!pushing&&ACC){adopt(r.state,r.rev);render();}lastSync=Date.now();if(syncErr){syncErr='';if(dirty)pushNow();}}
+  if(!remote()||!ACC||dirty||pushing||document.hidden)return;
+  try{const r=await RAPI().get(syncRev);if(r.rev!==syncRev&&r.state&&!dirty&&!pushing&&ACC){adopt(r.state,r.rev);render();}lastSync=Date.now();if(syncErr){syncErr='';if(dirty)pushNow();}}
   catch(e){if(e.status===401)sessionGone();else syncErr='Offline · will save when the server is back';}
 }
 function beginSession(r,isNew){let restored=false;
   ACC={u:r.username,token:r.token};BACKEND=AVAIL;
   try{localStorage.setItem(SESS_KEY,JSON.stringify({u:ACC.u,token:ACC.token,b:BACKEND}));}catch(e){}
   const c=readCache();
-  if(c&&c.st&&c.dirty&&(BACKEND!=='server'||c.rev===r.rev)){adopt(c.st,c.rev);dirty=true;pushNow();}
+  if(c&&c.st&&c.dirty&&(!remote()||c.rev===r.rev)){adopt(c.st,c.rev);dirty=true;pushNow();}
   else if(r.state)adopt(r.state,r.rev);
   else if(isNew&&c&&c.st){adopt(c.st,r.rev);lastJS='';save();restored=true;}
   else{adopt(freshState(),r.rev);lastJS='';save();}
@@ -712,7 +726,7 @@ function beginSession(r,isNew){let restored=false;
 }
 function endSession(){ACC=null;BACKEND=null;try{localStorage.removeItem(SESS_KEY);}catch(e){}st=freshState();normalizeSt();syncRev=0;dirty=false;lastJS='';syncErr='';clearTimeout(pushT);lastRoute='';location.replace('#/auth');render();}
 function sessionGone(){if(!ACC)return;toast('You were logged out. Log in again to keep playing.');endSession();}
-async function logout(){if(!ACC)return;const server=BACKEND==='server';await pushNow();if(server){try{await apiCall('POST','/api/logout');}catch(e){}try{localStorage.removeItem(cacheKey());}catch(e){}}const u=ACC.u;endSession();toast('Logged out of '+u);}
+async function logout(){if(!ACC)return;const server=remote();await pushNow();if(server){try{await RAPI().logout();}catch(e){}try{localStorage.removeItem(cacheKey());}catch(e){}}const u=ACC.u;endSession();toast('Logged out of '+u);}
 /* progress saved before accounts existed, offered once to a new account on this browser */
 function legacyData(){try{if(localStorage.getItem(LEGACY_CLAIM))return null;const s=JSON.parse(localStorage.getItem(KEY)||'null');if(!s||s.v!==1)return null;if(!(s.bets&&s.bets.length)&&s.bal===10&&!(s.favs&&s.favs.length))return null;return s;}catch(e){return null;}}
 /* browser-only accounts (no server): PBKDF2 password hashes */
@@ -720,9 +734,10 @@ async function pwHash(pw,salt){const enc=new TextEncoder();const k=await crypto.
 const LOCAL={
   list(){try{return JSON.parse(localStorage.getItem(LACC_KEY)||'{}');}catch(e){return {};}},
   async signup(u,pw){if(!crypto.subtle)throw new Error('This browser can’t create accounts here. Open Paperline through serve.cjs instead.');const A=this.list(),k=u.toLowerCase();if(A[k])throw new Error('That username is taken.');const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');A[k]={u,salt,hash:await pwHash(pw,salt),created:Date.now()};localStorage.setItem(LACC_KEY,JSON.stringify(A));return{token:'local',username:u,rev:0,state:null};},
-  async login(u,pw){const r=this.list()[u.toLowerCase()];const h=r&&crypto.subtle?await pwHash(pw,r.salt):null;if(!r||h!==r.hash)throw new Error('Wrong username or password.');const c=readCache(r.u);return{token:'local',username:r.u,rev:c?c.rev||0:0,state:c?c.st:null};}
+  async login(u,pw){const r=this.list()[u.toLowerCase()];const h=r&&crypto.subtle?await pwHash(pw,r.salt):null;if(!r)throw new Error('There’s no account called '+u+' in this browser.');if(h!==r.hash)throw new Error('Wrong username or password.');const c=readCache(r.u);return{token:'local',username:r.u,rev:c?c.rev||0:0,state:c?c.st:null};}
 };
-const SERVER={signup:(u,p)=>apiCall('POST','/api/signup',{username:u,password:p}),login:(u,p)=>apiCall('POST','/api/login',{username:u,password:p})};
+const SERVER={signup:(u,p)=>apiCall('POST','/api/signup',{username:u,password:p}),login:(u,p)=>apiCall('POST','/api/login',{username:u,password:p}),
+  put:(state,base,keep)=>apiCall('PUT','/api/state',{state,base},keep),get:rev=>apiCall('GET','/api/state?rev='+rev),logout:()=>apiCall('POST','/api/logout')};
 
 /* ================= icons ================= */
 const ICONS={
@@ -1357,7 +1372,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f.dataset||f.d
   if(!u)return fail('Enter a username.');if(!p)return fail('Enter a password.');
   if(su){if(!USER_RE.test(u))return fail('Usernames are 3–20 letters, numbers, dots, dashes or underscores.');if(p.length<6)return fail('Passwords need at least 6 characters.');if(p!==p2)return fail('The passwords don’t match.');}
   errEl.textContent='';btn.disabled=true;btn.textContent=su?'Creating account…':'Logging in…';
-  try{await backendReady;const B=AVAIL==='server'?SERVER:LOCAL;const r=await (su?B.signup(u,p):B.login(u,p));beginSession(r,su);}
+  try{await backendReady;const B=AVAIL==='cloud'?CLOUDAPI:AVAIL==='server'?SERVER:LOCAL;const r=await (su?B.signup(u,p):B.login(u,p));beginSession(r,su);}
   catch(x){fail(x.message||'Something went wrong.');}
 });
 
@@ -1720,7 +1735,7 @@ VIEWS.settings=()=>{
   const row=(ic,t,right,s)=>'<div class="lr"><span class="ico">'+ic+'</span><span class="tx"><b>'+t+'</b>'+(s?'<span>'+s+'</span>':'')+'</span>'+right+'</div>';
   h+='<div class="sec">'+SectionHead('Account')+'<div class="card list"><button class="lr" data-act="acct"><span class="ico">'+I.user+'</span><span class="tx"><b>Account Information</b><span>@'+esc(ACC?ACC.u:'')+(st.name?' · shown as '+esc(st.name):'')+'</span></span><span class="ch">'+(ui.acctOpen?I.chevd:I.chev)+'</span></button>'+(ui.acctOpen?'<div class="inline-in"><input id="nameIn" data-in="nameIn" value="'+esc(st.name)+'" placeholder="Display name" maxlength="24" aria-label="Display name"><button class="btn sm" data-act="savename">Save</button></div>':'')+
     '<a class="lr" href="#/promos"><span class="ico">'+I.wallet+'</span><span class="tx"><b>Balance & Refills</b><span>'+money(st.bal)+' play money · '+st.refills+' refills</span></span><span class="ch">'+I.chev+'</span></a>'+
-    row(I.cloud||I.check,BACKEND==='server'?'Cloud Save':'Saved in This Browser','','<span id="syncS">'+esc(syncText())+'</span>')+
+    row(I.cloud||I.check,remote()?'Cloud Save':'Saved in This Browser','','<span id="syncS">'+esc(syncText())+'</span>')+
     row(I.bell,'Notifications',Toggle('notify',st.notify,'Notifications'),'Pop-ups when bets settle')+
     row(I.odds,'Decimal Odds',Toggle('oddsfmt',st.oddsFmt==='dec','Decimal odds'),st.oddsFmt==='dec'?'Showing 1.91 style':'Showing −110 style')+
     '<a class="lr" href="#/help?s=play"><span class="ico">'+I.shield+'</span><span class="tx"><b>Responsible Play</b></span><span class="ch">'+I.chev+'</span></a>'+
@@ -1825,7 +1840,7 @@ function render(){
   updArrows();
 }
 function rerender(){lastRoute='';render();}
-function syncText(){if(!ACC)return '';if(syncErr)return syncErr;if(dirty||pushing)return 'Saving…';const a=lastSync?Math.round((Date.now()-lastSync)/1000):null;return (BACKEND==='server'?'Saved to your account':'Saved')+(a==null?'':a<5?' · just now':a<60?' · '+a+'s ago':' · '+Math.round(a/60)+'m ago');}
+function syncText(){if(!ACC)return '';if(syncErr)return syncErr;if(dirty||pushing)return 'Saving…';const a=lastSync?Math.round((Date.now()-lastSync)/1000):null;return (remote()?'Saved to your account':'Saved')+(a==null?'':a<5?' · just now':a<60?' · '+a+'s ago':' · '+Math.round(a/60)+'m ago');}
 function RailHTML(){const open=st.bets.filter(b=>b.status==='open');let h=VIEWS.slip();
   h+='<div class="rail-bets"><h2>Open Bets <a class="see" href="#/bets">All '+I.chev+'</a></h2>'+(open.length?open.slice(0,6).map(b=>'<a class="card rb" href="#/bets"><b>'+esc(b.type==='single'?b.legs[0].label:b.legs.length+'-leg '+b.type)+'</b><span><span>'+money(b.stake)+' stake</span><span class="green">To pay '+money(b.stake*b.dec)+'</span></span></a>').join(''):'<p class="note" style="padding:0">No open bets.</p>')+'</div>';return h;}
 /* horizontal rows (chips/tabs): mouse wheel + click-drag scrolling, keep the selected item in view */
@@ -1911,12 +1926,12 @@ window.addEventListener('hashchange',()=>{const hh=location.hash;if(navStack.len
 
 /* ================= boot ================= */
 {let sess=null;try{sess=JSON.parse(localStorage.getItem(SESS_KEY)||'null');}catch(e){}
-  if(sess&&sess.u&&sess.token){ACC={u:sess.u,token:sess.token};BACKEND=sess.b||'local';const c=readCache();
+  if(sess&&sess.u&&sess.token&&!(CLOUD.url&&CLOUD.key&&sess.b!=='cloud')){ACC={u:sess.u,token:sess.token};BACKEND=sess.b||'local';const c=readCache();
     if(c&&c.st){adopt(c.st,c.rev||0);if(c.dirty){dirty=true;lastJS='';}}else adopt(freshState(),0);
     lastSync=Date.now();}
   else normalizeSt();}
 if(!location.hash)history.replaceState(null,'',!ACC?'#/auth':st.onboarded?'#/home':'#/welcome');navStack.push(location.hash);
-if(ACC&&BACKEND==='server'){if(dirty)pushNow();else pullNow();}
+if(ACC&&remote()){if(dirty)pushNow();else pullNow();}
 setInterval(pullNow,4000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow(true);else pullNow();});
 window.addEventListener('pagehide',()=>pushNow(true));
