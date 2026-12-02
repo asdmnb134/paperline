@@ -668,7 +668,7 @@ async function getJSON(url){if(RELAY)url=url.replace(/^https:\/\/(site(?:\.web)?
 /* Online accounts (same log-in on every device and browser). Fill in from Supabase > Project Settings > API:
    the Project URL and the publishable (anon) key. Both are meant to be public; the database only allows the pl_* functions
    from supabase-setup.sql. Leave empty to fall back to serve.cjs accounts, or to browser-only accounts. */
-const CLOUD={url:'',key:''};
+const CLOUD={url:'https://qvxvjwdiptkxoligjkjt.supabase.co',key:'sb_publishable_T5mYf_ksTRvYAETsskmLKw_t1NsMMYv'};
 const SESS_KEY='paperline.session',LACC_KEY='paperline.accounts',LEGACY_CLAIM='paperline.legacyClaimed';
 const USER_RE=/^[A-Za-z0-9_.-]{3,20}$/;
 const BASE_ST=JSON.stringify(st);const freshState=()=>JSON.parse(BASE_ST);
