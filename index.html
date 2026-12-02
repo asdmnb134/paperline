@@ -669,7 +669,7 @@ const SESS_KEY='paperline.session',LACC_KEY='paperline.accounts',LEGACY_CLAIM='p
 const USER_RE=/^[A-Za-z0-9_.-]{3,20}$/;
 const BASE_ST=JSON.stringify(st);const freshState=()=>JSON.parse(BASE_ST);
 let ACC=null,BACKEND=null,AVAIL=null,syncRev=0,dirty=false,pushing=false,pushT=null,lastJS='',syncErr='',lastSync=0;
-const backendReady=(location.protocol==='http:'||location.protocol==='https:'?fetch('/api/ping',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>d&&d.ok?'server':'local').catch(()=>'local'):Promise.resolve('local')).then(b=>{AVAIL=b;const w=document.getElementById('auWhere');if(w)w.textContent=whereNote();return b;});
+const backendReady=((location.protocol==='http:'||location.protocol==='https:')&&!/.github.io$/i.test(location.hostname)?fetch('/api/ping',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>d&&d.ok?'server':'local').catch(()=>'local'):Promise.resolve('local')).then(b=>{AVAIL=b;const w=document.getElementById('auWhere');if(w)w.textContent=whereNote();return b;});
 function whereNote(){return AVAIL==='server'?'Accounts are saved on your Paperline server, so you can log in from any browser that opens this app.':AVAIL==='local'?'Accounts are saved in this browser.':'';}
 function cacheKey(u){return KEY+'@'+String(u||(ACC&&ACC.u)||'').toLowerCase();}
 function readCache(u){try{return JSON.parse(localStorage.getItem(cacheKey(u))||'null');}catch(e){return null;}}
