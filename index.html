@@ -661,7 +661,7 @@ function setH(el,v){if(el&&el._h!==v){el.innerHTML=v;el._h=v;}}
 function lum(hex){const n=parseInt(hex.slice(1),16);return (0.299*((n>>16)&255)+0.587*((n>>8)&255)+0.114*(n&255))/255;}
 function etDate(off){const d=new Date(Date.now()+off*864e5);return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d).replace(/-/g,'');}
 const RELAY=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&!!location.port;
-async function getJSON(url){if(RELAY)url=url.replace(/^https:\/\/(site(?:\.web)?\.api\.espn\.com)/,'/espn/$1');const c=new AbortController();const t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(t);}}
+async function getJSON(url){const live=/\/(scoreboard|summary)\b/.test(url);if(live)url+=(url.includes('?')?'&':'?')+'_='+Date.now();if(RELAY)url=url.replace(/^https:\/\/(site(?:\.web)?\.api\.espn\.com)/,'/espn/$1');const c=new AbortController();const t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(url,live?{signal:c.signal,cache:'no-store'}:{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(t);}}
 /* ================= accounts & real-time saves =================
    Server mode (opened through serve.cjs): accounts live in sportsbook/data/accounts.json and every change is sent within half a second.
    Browser mode (opened as a file): accounts live in this browser's storage. */
@@ -784,8 +784,15 @@ function mergeGame(g){
     if(!g.home.logo)g.home.logo=old.home.logo;if(!g.away.logo)g.away.logo=old.away.logo;
     g.hit=(g.state!=='post'&&(old.home.score!==g.home.score||old.away.score!==g.away.score))?Date.now():old.hit;
   }
+  if(old&&old.state==='in'&&g.state==='in'&&g.period===old.period){
+    if(g.clock!==old.clock){const dt=(Date.now()-(old._at||0))/1000,drop=old.clock-g.clock;g._run=!!old._at&&drop>0&&drop/dt>0.45&&drop/dt<1.7;g._at=Date.now();}
+    else{g._run=old._run;g._at=old._at;}
+  }else{g._run=false;g._at=Date.now();}
   G.set(g.id,g);
 }
+/* clock as shown: counts down from ESPN's last time while play looks live, at most 10s ahead, then waits for ESPN */
+function liveClock(g){if(g.state!=='in'||!g._run)return null;return Math.max(0,g.clock-Math.min(10,(Date.now()-g._at)/1000));}
+function fmtClk(x){const t=Math.ceil(x-1e-6);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
 
 /* ================= fetching ================= */
 async function pollLeague(lg,dates){const d=await getJSON(API+LG[lg].path+'/scoreboard'+(dates?'?dates='+dates:''));(d.events||[]).forEach(e=>{try{mergeGame(parseEvent(lg,e));}catch(err){}});}
@@ -1157,7 +1164,7 @@ function whenTZ(g){const d=new Date(g.start);return dayWord(d)+' • '+d.toLocal
 function clockText(g){
   if(g.state==='pre')return when(g);if(g.state==='post')return g.detail||'Final';
   const d=g.detail||'';const m=d.match(/^([\d:.]+)\s*-\s*(.+)$/);
-  if(m){const n=m[2].match(/^(\d)/),P=LG[g.lg].per;const lab=n?(P===4?'Q'+n[1]:P===2?n[1]+'H':'P'+n[1]):m[2];return lab+' • '+m[1];}
+  if(m){const n=m[2].match(/^(\d)/),P=LG[g.lg].per;const lab=n?(P===4?'Q'+n[1]:P===2?n[1]+'H':'P'+n[1]):m[2];const lc=liveClock(g);return lab+' • '+(lc!=null?fmtClk(lc):m[1]);}
   return d;
 }
 function ago(t){const s=Math.round((Date.now()-t)/1000);if(s<60)return 'just now';if(s<3600)return Math.round(s/60)+'m ago';if(s<86400)return Math.round(s/3600)+'h ago';return Math.round(s/86400)+'d ago';}
@@ -1939,6 +1946,7 @@ setInterval(()=>{const el=$('#syncS');if(el)setT(el,syncText());},1000);
 render();
 pollAll();loadAvg();
 setInterval(pollAll,POLL_MS);
+setInterval(()=>{if(document.hidden||route().name==='auth')return;for(const g of G.values())if(g._run&&g.state==='in'){render();return;}},1000);
 setInterval(()=>{const el=$('#syncT');if(el){const age=lastOK?Math.round((Date.now()-lastOK)/1000):null;if(age!=null&&age<=60)el.textContent='Live scores from ESPN · updated '+age+'s ago';}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollAll(true);});
 })();
