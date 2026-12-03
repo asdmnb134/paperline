@@ -136,7 +136,14 @@ a.gc:hover,a.uc-l:hover{border-color:#3d4644}
 .tr .sc{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
 .tr.trail{color:var(--muted)}
 .gc .st{display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:64px}
-.gc .clk{font-size:12px;color:var(--muted);white-space:nowrap}
+.gc .clk{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ptag{display:inline-flex;align-items:center;height:17px;margin-left:6px;padding:0 6px;border-radius:4px;font-size:10.5px;font-weight:700;letter-spacing:.02em;background:#262d2c;color:#cfd8d6;white-space:nowrap;vertical-align:middle;animation:tagin .35s ease-out}
+.ptag.to{background:rgba(255,197,49,.15);color:#ffc531}
+.ptag.ft{background:rgba(47,140,255,.17);color:#7ab6ff}
+.ptag.sc{background:rgba(22,217,120,.16);color:var(--green)}
+.ptag.foul{background:rgba(255,90,95,.14);color:#ff8084}
+.ptag.reb{background:rgba(25,195,176,.14);color:#4fe0cf}
+@keyframes tagin{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
 .uc{display:flex;align-items:center;gap:8px;padding:10px 12px}
 .uc-l{flex:1;min-width:0;display:block}
 .uc-l b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -539,12 +546,33 @@ html.pc .plays{max-height:720px}
 .pb.ub{--pbc:linear-gradient(90deg,#c9343a,#ff5a5f)}
 .pb.ub .pb-l{color:var(--red);font-weight:700}
 .pb.mute{--pbc:#3a4442}.pb.mute .pb-m{background:#8d9795}
+.pb.hot .pb-f{background:linear-gradient(90deg,#16D978 0%,#c6f53a 45%,#ffb020 75%,#ff5a1f 100%);background-size:100% 100%;box-shadow:0 0 10px rgba(255,140,30,.55),0 0 22px rgba(255,90,20,calc(.2 + .35*var(--hh,0)));overflow:hidden}
+.pb.hot .pb-f::after{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(115deg,rgba(255,255,255,0) 0 7px,rgba(255,240,180,.45) 7px 10px,rgba(255,255,255,0) 10px 18px);background-size:36px 100%;animation:heat .7s linear infinite;mix-blend-mode:screen}
+.pb.hot .pb-t{animation:hotglow 1.1s ease-in-out infinite;box-shadow:inset 0 0 0 1px #5a3216}
+.pb.hot .pb-l{color:#ffb547;font-weight:800;text-shadow:0 0 8px rgba(255,140,30,.7)}
+.pb.hot .pb-m span{color:#fff3c4;background:rgba(24,12,4,.8);padding:0 4px;border-radius:4px;box-shadow:0 0 8px rgba(255,120,20,.55);z-index:3}
+.pb.blaze .pb-t{animation:hotglow .55s ease-in-out infinite,shake .32s linear infinite}
+.pb.blaze .pb-l{animation:lpulse .55s ease-in-out infinite alternate}
+.pb-l .fl{display:inline-block;margin-right:2px;animation:lpulse .45s ease-in-out infinite alternate}
+@keyframes heat{from{background-position:0 0}to{background-position:36px 0}}
+@keyframes hotglow{0%,100%{box-shadow:inset 0 0 0 1px #5a3216,0 0 6px rgba(255,120,20,.25)}50%{box-shadow:inset 0 0 0 1px #a8541c,0 0 14px rgba(255,120,20,.6)}}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(.6px,-.4px)}50%{transform:translate(-.5px,.4px)}75%{transform:translate(.4px,.5px)}}
+@keyframes lpulse{from{transform:scale(1)}to{transform:scale(1.14)}}
+.pb-fire s{position:absolute;bottom:2px;left:-4px;width:3px;height:3px;border-radius:50%;background:#ffe27a;box-shadow:0 0 5px 2px rgba(255,130,25,.9);opacity:0;animation:ember 1.15s linear infinite;--dx:-6px}
+.pb-fire s:nth-of-type(2){left:-14px;--dx:-14px;animation-duration:1.4s;animation-delay:-.4s}
+.pb-fire s:nth-of-type(3){left:0;--dx:8px;animation-duration:1s;animation-delay:-.7s}
+.pb-fire s:nth-of-type(4){left:-22px;--dx:-4px;animation-duration:1.3s;animation-delay:-.2s;width:2px;height:2px}
+.pb-fire s:nth-of-type(5){left:-8px;--dx:12px;animation-duration:1.6s;animation-delay:-1s;width:2px;height:2px}
+.pb-fire s:nth-of-type(6){left:-18px;--dx:-18px;animation-duration:.95s;animation-delay:-.55s}
+@keyframes ember{0%{transform:translate(0,0) scale(1);opacity:0}12%{opacity:1}100%{transform:translate(var(--dx),calc(-26px - 34px*var(--h))) scale(.2);opacity:0}}
 .pb-fire{position:absolute;left:var(--p);bottom:3px;width:0;height:0;pointer-events:none;z-index:1;transition:left .6s ease}
 .pb-fire::before{content:"";position:absolute;left:calc(-14px - 10px*var(--h));bottom:calc(-9px - 4px*var(--h));width:calc(28px + 20px*var(--h));height:calc(18px + 10px*var(--h));border-radius:50%;background:radial-gradient(closest-side,rgba(255,150,40,calc(.35 + .35*var(--h))),transparent);filter:blur(3px)}
 .pb-fire i{position:absolute;bottom:-5px;left:-8px;width:15px;height:calc(14px + 30px*var(--h));border-radius:50% 50% 45% 45%/65% 65% 35% 35%;background:radial-gradient(ellipse at 50% 88%,#fffbd0 0%,#ffe066 22%,#ff9a1f 50%,rgba(255,60,10,.85) 68%,rgba(255,40,0,0) 78%);transform-origin:50% 100%;opacity:calc(.55 + .45*var(--h));mix-blend-mode:screen;animation:flick .42s ease-in-out infinite alternate;--r:-10deg}
 .pb-fire i:nth-child(2){left:-19px;width:13px;height:calc(10px + 22px*var(--h));--r:-32deg;animation-duration:.34s;animation-delay:-.15s}
 .pb-fire i:nth-child(3){left:2px;width:11px;height:calc(8px + 18px*var(--h));--r:18deg;animation-duration:.5s;animation-delay:-.3s}
 .pb-fire i:nth-child(4){left:-30px;width:11px;height:calc(6px + 14px*var(--h));--r:-48deg;animation-duration:.29s;animation-delay:-.1s}
+.pb-fire i:nth-child(5){left:-12px;width:17px;height:calc(18px + 38px*var(--h));--r:-4deg;animation-duration:.38s;animation-delay:-.22s;opacity:calc(.35 + .65*var(--h))}
+.pb-fire i:nth-child(6){left:-42px;width:10px;height:calc(4px + 12px*var(--h));--r:-62deg;animation-duration:.31s;animation-delay:-.05s}
 @keyframes flick{0%{transform:rotate(var(--r)) scale(.92,.82)}50%{transform:rotate(calc(var(--r) + 6deg)) scale(1.04,1.06)}100%{transform:rotate(calc(var(--r) - 4deg)) scale(.96,1.14)}}
 .pb.big .pb-t{height:12px;border-radius:7px}.pb.big .pb-f{border-radius:7px}.pb.big .pb-m span{font-size:13px}.pb.big .pb-l{font-size:13px;line-height:12px}
 .pp-bar{grid-column:2/-1;margin-top:-4px;padding-bottom:2px}
@@ -774,7 +802,7 @@ function parseOdds(o,h,a){
 function parseEvent(lg,e){
   const c=e.competitions[0],s=e.status||c.status;
   const home=side(c.competitors.find(x=>x.homeAway==='home')),away=side(c.competitors.find(x=>x.homeAway==='away'));
-  const sit=c.situation?{poss:c.situation.possession?String(c.situation.possession):null,dd:c.situation.downDistanceText||c.situation.shortDownDistanceText||'',last:c.situation.lastPlay&&c.situation.lastPlay.text||''}:null;
+  const sit=c.situation?{poss:c.situation.possession?String(c.situation.possession):null,dd:c.situation.downDistanceText||c.situation.shortDownDistanceText||'',last:c.situation.lastPlay&&c.situation.lastPlay.text||'',lt:c.situation.lastPlay&&c.situation.lastPlay.type&&c.situation.lastPlay.type.text||'',lid:c.situation.lastPlay&&String(c.situation.lastPlay.id||'')||'',lteam:c.situation.lastPlay&&c.situation.lastPlay.team?String(c.situation.lastPlay.team.id):'',lsv:c.situation.lastPlay&&+c.situation.lastPlay.scoreValue||0}:null;
   return{id:String(e.id),lg,state:s.type.state,name:s.type.name,period:s.period||0,clock:+s.clock||0,detail:s.type.shortDetail||s.type.detail||'',start:e.date,home,away,sit,odds:parseOdds(c.odds&&c.odds[0],home,away)};
 }
 function mergeGame(g){
@@ -784,14 +812,60 @@ function mergeGame(g){
     if(!g.home.logo)g.home.logo=old.home.logo;if(!g.away.logo)g.away.logo=old.away.logo;
     g.hit=(g.state!=='post'&&(old.home.score!==g.home.score||old.away.score!==g.away.score))?Date.now():old.hit;
   }
-  if(old&&old.state==='in'&&g.state==='in'&&g.period===old.period){
-    if(g.clock!==old.clock){const dt=(Date.now()-(old._at||0))/1000,drop=old.clock-g.clock;g._run=!!old._at&&drop>0&&drop/dt>0.45&&drop/dt<1.7;g._at=Date.now();}
-    else{g._run=old._run;g._at=old._at;}
-  }else{g._run=false;g._at=Date.now();}
-  G.set(g.id,g);
+  G.set(g.id,g);clkSync(g);
 }
+/* the last thing that happened, as a short tag; stop = the game clock is stopped for it */
+function playInfo(g){
+  const S=g.sit;if(!S||g.state!=='in'||!(S.lt||S.last))return null;const sp=LG[g.lg].sport,ty=S.lt||'',tx=S.last||'',both=ty+' '+tx;
+  const tm=S.lteam===g.home.id?g.home.short:S.lteam===g.away.id?g.away.short:'';const T=x=>(tm?tm+' ':'')+x;
+  if(/time ?out/i.test(both))return{t:/official|tv|media/i.test(both)?'TV Timeout':T('Timeout'),stop:1,k:'to'};
+  if(/end of|end period|end game|halftime/i.test(both))return{t:'Break',stop:1,k:'to'};
+  if(sp==='bb'){
+    if(/free throw/i.test(both)){const m=both.match(/(d)s*ofs*(d)/i);return{t:'Free Throws'+(m?' '+m[1]+'/'+m[2]:''),stop:1,k:'ft'};}
+    if(/foul/i.test(both))return{t:T('Foul'),stop:1,k:'foul'};
+    if(/jump ball/i.test(both))return{t:'Jump Ball',stop:0,k:''};
+    if(/rebound/i.test(both))return{t:T(/offensive/i.test(both)?'Off. Rebound':'Rebound'),stop:0,k:'reb'};
+    if(/steal/i.test(both))return{t:T('Steal'),stop:0,k:'reb'};
+    if(/turnover|travel|out of bounds|violation|lost ball|bad pass/i.test(both))return{t:T('Turnover'),stop:1,k:'foul'};
+    if(/block/i.test(both))return{t:T('Block'),stop:0,k:'reb'};
+    if(/substitution|enters the game/i.test(both))return{t:'Substitution',stop:1,k:'to'};
+    if(S.lsv>=2||/makes/i.test(tx))return{t:T(S.lsv===3||/three point|3-pt/i.test(both)?'Hits a 3':'Scores'),stop:0,k:'sc'};
+    if(/miss/i.test(tx))return{t:T('Miss'),stop:0,k:''};
+    return null;}
+  if(sp==='hk'){
+    if(/goal/i.test(ty))return{t:T('GOAL'),stop:1,k:'sc'};
+    if(/penalty/i.test(both))return{t:T('Penalty'),stop:1,k:'foul'};
+    if(/stoppage|offside|icing/i.test(both))return{t:/icing/i.test(both)?'Icing':/offside/i.test(both)?'Offside':'Stoppage',stop:1,k:'to'};
+    if(/faceoff/i.test(both))return{t:'Faceoff',stop:0,k:''};
+    if(/shot/i.test(both))return{t:T('Shot'),stop:0,k:'reb'};
+    return null;}
+  return null;
+}
+function tagHTML(g){const p=playInfo(g);return p?' <span class="ptag '+p.k+'">'+esc(p.t)+'</span>':'';}
+/* Game clock shown on screen. ESPN only sends a new time about every 10s, so between updates the clock counts down
+   by itself, one second at a time, while play is running. When ESPN's time arrives it eases in (runs 2-3x fast for a few seconds, or
+   held) instead of jumping, unless it is far off. Stops (timeouts, fouls, free throws) freeze it. */
+const CLK=new Map(),CLK_CAP=12;
+function clkSync(g){
+  const sp=LG[g.lg]&&LG[g.lg].sport;if(g.state!=='in'||!(sp==='bb'||sp==='hk'||sp==='fb')){CLK.delete(g.id);return;}
+  const now=Date.now(),p=playInfo(g),lid=g.sit&&g.sit.lid||'';let c=CLK.get(g.id);
+  if(!c||c.per!==g.period){CLK.set(g.id,{per:g.period,base:g.clock,at:now,run:false,v:g.clock,lid});return;}
+  if(g.clock!==c.base){c.run=g.clock<c.base&&!(p&&p.stop);c.base=g.clock;c.at=now;c.lid=lid;}
+  else if(lid&&lid!==c.lid){c.lid=lid;c.at=now;c.run=p?!p.stop:false;}
+  if(p&&p.stop)c.run=false;
+}
+function clkTick(){
+  const now=Date.now();let changed=false;
+  for(const [id,c] of CLK){const g=G.get(id);if(!g||g.state!=='in'){CLK.delete(id);continue;}
+    const tgt=c.run?Math.max(0,c.base-Math.min(CLK_CAP,(now-c.at)/1000)):c.base;const before=Math.ceil(c.v-1e-6);let v=c.v;const err=v-tgt;
+    if(Math.abs(err)>15||(!c.run&&err<0))v=tgt;
+    else if(c.run||err>1.2)v-=err>5?3:err>1.2?2:err<-0.8?0:1;
+    else v=tgt;
+    c.v=Math.max(0,v);if(Math.ceil(c.v-1e-6)!==before)changed=true;}
+  return changed;
+}
+function liveClock(g){const c=CLK.get(g.id);return c&&g.state==='in'?c.v:null;}
 /* clock as shown: counts down from ESPN's last time while play looks live, at most 10s ahead, then waits for ESPN */
-function liveClock(g){if(g.state!=='in'||!g._run)return null;return Math.max(0,g.clock-Math.min(10,(Date.now()-g._at)/1000));}
 function fmtClk(x){const t=Math.ceil(x-1e-6);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
 
 /* ================= fetching ================= */
@@ -1105,8 +1179,9 @@ function ProgBar(cur,line,side,o){o=o||{};if(!(line>0))return '';const r=cur/lin
   else if(cur>line)cls='pbhit';
   else{cls=p<0.45?'c0':p<0.7?'c1':p<0.8?'c2':'c3';if(p>=0.7)fire=Math.min(1,(p-0.7)/0.3);}
   if(o.nofire)fire=0;
-  const pct=(p*100).toFixed(1)+'%';const flame=fire>0?'<span class="pb-fire" style="--h:'+fire.toFixed(2)+'"><i></i><i></i><i></i><i></i></span>':'';
-  return '<div class="pb '+cls+(o.big?' big':'')+'" style="--p:'+pct+'" role="img" aria-label="'+fmtV(cur)+' of '+line+(cls==='pbhit'?', hit':'')+'"><div class="pb-t"><i class="pb-f"></i>'+flame+'<b class="pb-m"><span>'+fmtV(cur)+'</span></b></div><em class="pb-l">'+(cls==='pbhit'?'✓ ':'')+line+'</em></div>';}
+  const pct=(p*100).toFixed(1)+'%';const flame=fire>0?'<span class="pb-fire" style="--h:'+fire.toFixed(2)+'"><i></i><i></i><i></i><i></i><i></i><i></i><s></s><s></s><s></s><s></s><s></s><s></s></span>':'';
+  if(fire>0)cls+=' hot'+(fire>=0.66?' blaze':'');
+  return '<div class="pb '+cls+(o.big?' big':'')+'" style="--p:'+pct+(fire>0?';--hh:'+fire.toFixed(2):'')+'" role="img" aria-label="'+fmtV(cur)+' of '+line+(cls==='pbhit'?', hit':'')+'"><div class="pb-t"><i class="pb-f"></i>'+flame+'<b class="pb-m"><span>'+fmtV(cur)+'</span></b></div><em class="pb-l">'+(cls==='pbhit'?'✓ ':fire>=0.66?'<span class="fl">🔥</span>':'')+line+'</em></div>';}
 function legBar(l,o){const pg=legProg(l);if(!pg)return '';if(pg.g.state==='pre'&&!(o&&o.pre))return '';return ProgBar(pg.cur,pg.line,pg.s,Object.assign({mute:pg.g.state==='pre'},o||{}));}
 function liveLeg(l){
   if(l.res)return{t:l.res==='won'?'Won':l.res==='lost'?'Lost':'Push',c:l.res==='won'?'good':l.res==='lost'?'bad':''};
@@ -1252,10 +1327,10 @@ function PropBtn(g,p,mk,s,off,full){const l={kind:'prop',g:g.id,pid:p.id,mk,s,pn
   return '<button class="ob'+(sel?' sel':'')+'"'+legAttrs(l)+' aria-pressed="'+!!sel+'" aria-label="'+esc(p.n)+' '+s+' '+q.line+' '+MK[mk]+'"><span class="l">'+(SCR(mk)?(q.line===0.5?(s==='over'?'Yes':'No'):(s==='over'?Math.ceil(q.line)+'+':'U '+q.line)):(s==='over'?'O ':'U ')+(mk==='pm'?fmtLine(q.line):q.line))+'</span><span class="o">'+fmtOdds(q.odds)+'</span></button>';}
 function Scoreline(g,k){const lead=Math.sign(g.home.score-g.away.score);const trail=g.state==='post'&&((k==='home'&&lead<0)||(k==='away'&&lead>0));
   return '<div class="tr'+(trail?' trail':'')+'">'+logoHTML(g[k],26)+'<span class="nm">'+esc(g[k].short)+(isFavTeam(g.lg,g[k].id)?'<span class="fav-tag">'+I.starSf+'</span>':'')+'</span><span class="sc">'+(g.state==='pre'?'':g[k].score)+'</span></div>';}
-function LiveCard(g){return '<a class="card gc" href="#/live/'+g.id+'"><div>'+Scoreline(g,'away')+Scoreline(g,'home')+'</div><div class="st">'+(g.state==='in'?'<span class="pill live">LIVE</span>':'<span class="pill fin">FINAL</span>')+'<span class="clk">'+esc(clockText(g))+'</span></div></a>';}
+function LiveCard(g){return '<a class="card gc" href="#/live/'+g.id+'"><div>'+Scoreline(g,'away')+Scoreline(g,'home')+'</div><div class="st">'+(g.state==='in'?'<span class="pill live">LIVE</span>':'<span class="pill fin">FINAL</span>')+'<span class="clk">'+esc(clockText(g))+'</span>'+tagHTML(g)+'</div></a>';}
 function UpcomingCard(g){return '<div class="card uc"><a class="uc-l" href="#/game/'+g.id+'"><b>'+esc(g.away.short)+' @ '+esc(g.home.short)+(isFavGame(g)?'<span class="fav-tag">'+I.starSf+'</span>':'')+'</b><span>'+esc(LG[g.lg].label)+' · '+esc(when(g))+'</span></a>'+OddsBtn(g,'ml','away',{noLine:1})+OddsBtn(g,'ml','home',{noLine:1})+'</div>';}
 function GameCard(g){
-  const st2=g.state==='in'?'<span class="pill live">LIVE</span><span>'+esc(clockText(g))+'</span>':g.state==='post'?'<span class="pill fin">FINAL</span>':'<span>'+esc(when(g))+'</span>';
+  const st2=g.state==='in'?'<span class="pill live">LIVE</span><span>'+esc(clockText(g))+'</span>'+tagHTML(g):g.state==='post'?'<span class="pill fin">FINAL</span>':'<span>'+esc(when(g))+'</span>';
   const row=k=>{const lead=Math.sign(g.home.score-g.away.score);const trail=g.state==='post'&&((k==='home'&&lead<0)||(k==='away'&&lead>0));
     return '<div class="gm-r"><div class="tr'+(trail?' trail':'')+'">'+logoHTML(g[k],24)+'<span class="nm">'+esc(g[k].short)+'<small>'+esc(g[k].rec)+'</small></span>'+(g.state==='pre'?'':'<span class="sc">'+g[k].score+'</span>')+'</div>'+(g.state==='post'?'<span></span><span></span>':OddsBtn(g,LG[g.lg].puck?'sp':'sp',k)+OddsBtn(g,'ml',k,{noLine:1}))+'</div>';};
   return '<div class="card gm"><div class="gm-h">'+st2+'<span>· '+LG[g.lg].label+'</span><a class="more" href="#/'+(g.state==='pre'?'game':'live')+'/'+g.id+'">'+(g.state==='post'?'Recap':'More bets')+' '+I.chev+'</a></div>'+(g.state==='post'?'':'<div class="gm-hd"><span></span><span>'+esc(LG[g.lg].spName)+'</span><span>Money</span></div>')+row('away')+row('home')+'</div>';
@@ -1495,7 +1570,7 @@ function MatchHead(g){
   const lead=Math.sign(g.home.score-g.away.score);
   const tm=k=>{const t=g[k];const f=isFavTeam(g.lg,t.id);return '<div class="tm">'+logoHTML(t,64)+'<b>'+esc(t.short)+'</b><small>'+esc(t.rec||'')+(k==='home'?' · Home':' · Away')+'</small><button class="follow" data-act="fav" data-t="'+esc(JSON.stringify(teamOf(g,k)))+'" aria-pressed="'+f+'">'+(f?I.starSf+' Following':I.starS+' Follow')+'</button></div>';};
   const mid=g.state==='pre'?'<div class="mid">vs</div>':'<div class="mid"><div class="num" style="display:flex;gap:10px;align-items:center;justify-content:center"><span class="score'+(g.state==='post'&&lead>0?' trail':'')+'">'+g.away.score+'</span><span class="muted">–</span><span class="score'+(g.state==='post'&&lead<0?' trail':'')+'">'+g.home.score+'</span></div></div>';
-  return '<div class="mh">'+tm('away')+mid+tm('home')+'</div><div class="mh-w">'+(g.state==='in'?'<span class="pill live">LIVE</span> &nbsp;'+esc(clockText(g))+' · <a class="lnk" href="#/live/'+g.id+'">Game center</a>':g.state==='post'?'<span class="pill fin">FINAL</span> &nbsp;'+esc(g.detail):esc(whenTZ(g)))+'</div>';
+  return '<div class="mh">'+tm('away')+mid+tm('home')+'</div><div class="mh-w">'+(g.state==='in'?'<span class="pill live">LIVE</span> &nbsp;'+esc(clockText(g))+tagHTML(g)+' · <a class="lnk" href="#/live/'+g.id+'">Game center</a>':g.state==='post'?'<span class="pill fin">FINAL</span> &nbsp;'+esc(g.detail):esc(whenTZ(g)))+'</div>';
 }
 function BetsTab(g){
   if(g.state==='post')return '<div class="card empty sec"><b>This game is final</b>'+esc(g.away.short)+' '+g.away.score+', '+esc(g.home.short)+' '+g.home.score+'. Bets on it have settled.<br><a class="btn sm ghost" style="margin-top:14px" href="#/live/'+g.id+'">See the recap</a></div>';
@@ -1545,7 +1620,7 @@ VIEWS.live=r=>{
   const pill=g.state==='in'?'<span class="pill live">LIVE</span>':g.state==='post'?'<span class="pill fin">FINAL</span>':'<span class="pill pend">PRE-GAME</span>';
   let h=Header({titleHTML:pill})+'<div class="pg">';
   h+='<div class="lc-top">'+logoHTML(g.away,52)+'<span class="sc num'+(g.state==='post'&&lead>0?' trail':'')+'">'+(g.state==='pre'?'–':g.away.score)+'</span><span class="muted" style="font-size:20px">:</span><span class="sc num'+(g.state==='post'&&lead<0?' trail':'')+'">'+(g.state==='pre'?'–':g.home.score)+'</span>'+logoHTML(g.home,52)+'</div>';
-  h+='<div class="lc-clk">'+esc(g.away.short)+' at '+esc(g.home.short)+' · <span class="'+(g.state==='in'?'green':'muted')+'">'+esc(g.state==='pre'?whenTZ(g):clockText(g))+'</span></div>';
+  h+='<div class="lc-clk">'+esc(g.away.short)+' at '+esc(g.home.short)+' · <span class="'+(g.state==='in'?'green':'muted')+'">'+esc(g.state==='pre'?whenTZ(g):clockText(g))+'</span>'+tagHTML(g)+'</div>';
   h+=TabBar([['game','Game'],['stats','Stats'],['pbp','Play-by-Play']],tab,'data-ltab');
   const S=SUM.get(g.id);
   if(tab==='stats')h+=BoxTab(g);
@@ -1946,7 +2021,7 @@ setInterval(()=>{const el=$('#syncS');if(el)setT(el,syncText());},1000);
 render();
 pollAll();loadAvg();
 setInterval(pollAll,POLL_MS);
-setInterval(()=>{if(document.hidden||route().name==='auth')return;for(const g of G.values())if(g._run&&g.state==='in'){render();return;}},1000);
+(function clkLoop(){setTimeout(()=>{if(clkTick()&&!document.hidden&&route().name!=='auth')render();clkLoop();},1000-Date.now()%1000+5);})();
 setInterval(()=>{const el=$('#syncT');if(el){const age=lastOK?Math.round((Date.now()-lastOK)/1000):null;if(age!=null&&age<=60)el.textContent='Live scores from ESPN · updated '+age+'s ago';}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollAll(true);});
 })();
