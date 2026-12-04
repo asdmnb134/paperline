@@ -357,6 +357,13 @@ table.t tr.me td{background:rgba(22,217,120,.06)}
 .bet-f .pay{font-size:12px;color:var(--muted)}
 .bet-f .pay b{color:var(--ink);font-weight:650}
 .bet .co{margin-top:10px;height:40px;font-size:13px}
+.legco{display:inline-flex;align-items:center;gap:6px;margin-top:6px;height:30px;padding:0 12px;border-radius:8px;border:1px solid rgba(22,217,120,.55);background:rgba(22,217,120,.12);color:var(--green);font:inherit;font-size:12px;font-weight:700;cursor:pointer;animation:legglow 1.6s ease-in-out infinite}
+.legco em{font-style:normal;padding:1px 5px;border-radius:4px;background:var(--green);color:#04130b;font-size:10.5px}
+.legco:hover{background:rgba(22,217,120,.2)}
+.legco.conf{background:var(--green);color:#04130b;animation:none}
+.legco.all{display:flex;width:100%;justify-content:center;height:38px;margin-top:10px;font-size:13px}
+.bet .bl.cashedleg b{color:var(--green)}
+@keyframes legglow{0%,100%{box-shadow:0 0 0 0 rgba(22,217,120,0)}50%{box-shadow:0 0 12px 1px rgba(22,217,120,.35)}}
 
 /* promos */
 .promo{position:relative;overflow:hidden;padding:18px 16px;min-height:150px;background:linear-gradient(115deg,#0b231a 0%,#0e3a26 55%,#12603b 100%);border:1px solid rgba(22,217,120,.25)}
@@ -1397,6 +1404,14 @@ function legP(l){
   if(l.m==='sp')return l.s==='home'?Phi((M+l.line)/Sd):Phi((-M+l.line)/Sd);
   const po=1-Phi((l.line-TT)/ST);return l.s==='over'?po:1-po;
 }
+function legHit(l){
+  if(l.res)return l.res==='won';const g=G.get(l.gid);if(!g||g.state==='pre')return false;
+  if(l.kind==='prop'){if(l.s!=='over'||l.mk==='pm'||!MKS[l.mk])return false;const p=boxPlayer(g,l.pid)||findPlayer(g,l.pid);return !!p&&statOf(p,l.mk)>l.line;}
+  if(l.m==='to'&&l.s==='over')return g.home.score+g.away.score>l.line;
+  return false;
+}
+function legCash(b,idx){if(b.status!=='open'||b.type!=='parlay')return null;const ls=idx==='all'?b.legs.filter(legHit):[b.legs[idx]];
+  if(!ls.length||ls.some(l=>!l||!legHit(l)))return null;return Math.floor(b.stake*ls.reduce((a,l)=>a*dec(l.odds),1)*100)/100;}
 function cashValue(b){
   if(b.status!=='open'||b.type==='teaser')return null;let v=b.stake;
   for(const l of b.legs){const p=legP(l);if(p===undefined||p===0)return null;if(p===null)continue;v*=p*dec(l.odds);}
@@ -1770,7 +1785,12 @@ function BetCard(b){
   let h='<div class="card bet"><div class="bet-h"><b>'+(single?esc(l0.label)+' <span class="muted" style="font-weight:500">'+fmtOdds(b.odds)+'</span>':b.legs.length+'-Leg '+(b.type==='teaser'?'Teaser':'Parlay')+' <span class="muted" style="font-weight:500">'+fmtOdds(b.odds)+'</span>')+'</b><span class="stk">'+money(b.stake)+'</span></div>';
   if(single){const g=G.get(l0.gid);const lv=liveLeg(l0);
     h+='<div class="mkt">'+esc(l0.mkn)+'</div><div class="mtc">'+esc(g?g.away.short+' @ '+g.home.short:l0.match)+'</div>'+(legProg(l0)&&g&&g.state!=='pre'?legBar(l0,{nofire:!open}):'')+'<div class="lv '+(open?lv.c:'')+'">'+esc(open?(g&&g.state==='pre'?whenTZ(g):lv.t):new Date(b.settled||b.t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</div>';}
-  else h+='<div class="legs">'+b.legs.map(l=>{const lv=liveLeg(l);return '<div class="bl"><i class="'+(l.res||'')+'"></i><div><b>'+esc(l.label)+'</b><span>'+esc(l.mkn)+' · '+esc(l.match)+'</span>'+(open&&!l.res?legBar(l)+'<span class="'+lv.c+'">'+esc(lv.t)+'</span>':'')+'</div><span class="muted">'+(b.type==='teaser'?'':fmtOdds(l.odds))+'</span></div>';}).join('')+'</div>';
+  else{const hits=open&&b.type==='parlay'?b.legs.filter(legHit).length:0;
+    h+='<div class="legs">'+b.legs.map((l,i)=>{const lv=liveLeg(l);const lc=open&&hits?legCash(b,i):null,ck=b.id+':'+i,conf=ui.confirmCash===ck;
+    return '<div class="bl'+(l.cashed?' cashedleg':'')+'"><i class="'+(l.res||(l.cashed?'won':''))+'"></i><div><b>'+esc(l.label)+'</b><span>'+esc(l.mkn)+' · '+esc(l.match)+'</span>'+(open&&!l.res?legBar(l)+'<span class="'+lv.c+'">'+esc(lv.t)+'</span>':'')
+      +(lc!=null?'<button class="legco'+(conf?' conf':'')+'" data-act="legcash" data-id="'+b.id+'" data-i="'+i+'">'+(conf?'Tap again to cash out '+money(lc):'<em>✓ Hit</em> Cash out this leg · '+money(lc))+'</button>':'')
+      +(!open&&l.cashed?'<span class="good">Cashed out on this leg</span>':'')+'</div><span class="muted">'+(b.type==='teaser'?'':fmtOdds(l.odds))+'</span></div>';}).join('')+'</div>';
+    if(hits>=2){const v=legCash(b,'all'),conf=ui.confirmCash===b.id+':all';if(v!=null)h+='<button class="legco all'+(conf?' conf':'')+'" data-act="legcash" data-id="'+b.id+'" data-i="all">'+(conf?'Tap again to cash out '+money(v):'Cash out all '+hits+' hit legs · '+money(v))+'</button>';}}
   h+='<div class="bet-f">'+pill+'<span class="pay">'+(open?'To pay ':b.status==='lost'?'Paid ':b.status==='push'?'Returned ':'Paid ')+'<b>'+money(open?b.stake*b.dec:b.payout)+'</b></span></div>';
   if(open){const v=cashValue(b);const conf=ui.confirmCash===b.id;
     if(b.type==='teaser')h+='';
@@ -1834,7 +1854,7 @@ VIEWS.help=r=>{
     :s==='about'?sec('about','About Paperline','A play-money sportsbook built on real games. Scores, schedules, box scores, news and photos come from ESPN’s public feeds. Paperline isn’t affiliated with ESPN or any league or team.<br><br>Odds are Paperline’s own model, seeded by each game’s opening line and moved by the live score. Player props use season averages from ESPN plus the live box score.')
     :sec('how','How it works','You start with <b>$10</b> of play money. Tap any price to add it to your slip, set a stake and place the bet. Bets settle on their own when games go final.')+
      sec('types','Bet types','<b>Straight</b> – one pick, one stake.<br><b>Parlay</b> – 2+ picks from different games; all must win, odds multiply.<br><b>Teaser</b> – 2–6 basketball or football spreads/totals moved 4 or 6 points your way at a fixed payout.')+
-     sec('cash','Cash out','Open straight bets and parlays show a cash-out price based on the live chance of winning. Tap once to see it, again to confirm.')+
+     sec('cash','Cash out','Open straight bets and parlays show a cash-out price based on the live chance of winning. Tap once to see it, again to confirm. When a leg of your parlay has already hit (say a player already has 3 threes on an over 2.5), that leg gets its own button: cash it out for the full price of that leg on your stake, and the rest of the parlay ends.')+
      sec('broke','Out of money?','Claim the free $2 each day on Promotions. If you hit $0 with nothing open, refill to $10.'))+'</div>';
 };
 
@@ -1966,6 +1986,12 @@ document.addEventListener('click',e=>{
     case 'step':{const k=t.dataset.key;const cur=parseStake(stakeOf(k));const inc=st.bal>=5?1:0.5;let v=Math.max(0,Math.round((cur+(+t.dataset.d)*inc)*100)/100);if(+t.dataset.d>0&&cur%inc)v=Math.ceil(cur/inc)*inc;setStake(k,v?String(v):'');save();render();return;}
     case 'quick':{const k=t.dataset.key;const others=k==='__combo'?0:st.slip.reduce((s,l)=>s+(l.key===k?0:parseStake(st.stakes[l.key])),0);const v=t.dataset.v==='max'?String(Math.max(0,Math.floor((st.bal-others)*100)/100)):t.dataset.v;setStake(k,v);save();render();return;}
     case 'place':placeBet();return;
+    case 'legcash':{const b=st.bets.find(x=>x.id===+t.dataset.id);if(!b)return;const i=t.dataset.i==='all'?'all':+t.dataset.i;const v=legCash(b,i);const ck=b.id+':'+t.dataset.i;
+      if(v==null){ui.confirmCash=null;render();return;}
+      if(ui.confirmCash!==ck){ui.confirmCash=ck;render();setTimeout(()=>{if(ui.confirmCash===ck){ui.confirmCash=null;render();}},5000);return;}
+      const ls=i==='all'?b.legs.filter(legHit):[b.legs[i]];ls.forEach(l=>l.cashed=true);
+      ui.confirmCash=null;b.status='cashed';b.payout=v;b.settled=Date.now();st.bal=Math.round((st.bal+v)*100)/100;st.peak=Math.max(st.peak,st.bal);track();
+      note('Cashed out '+money(v)+' · '+(ls.length===1?ls[0].label:ls.length+' hit legs'),'won');save();render();return;}
     case 'cash':{const b=st.bets.find(x=>x.id===+t.dataset.id);if(!b)return;const v=cashValue(b);if(v==null){ui.confirmCash=null;render();return;}
       if(ui.confirmCash!==b.id){ui.confirmCash=b.id;render();setTimeout(()=>{if(ui.confirmCash===b.id){ui.confirmCash=null;render();}},5000);return;}
       ui.confirmCash=null;b.status='cashed';b.payout=v;b.settled=Date.now();st.bal=Math.round((st.bal+v)*100)/100;st.peak=Math.max(st.peak,st.bal);track();note('Cashed out '+money(v)+' · '+(b.type==='single'?b.legs[0].label:b.legs.length+'-leg '+b.type),'won');save();render();return;}
